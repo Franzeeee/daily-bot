@@ -23,8 +23,8 @@ const puppeteer = require('puppeteer-core');
   console.log("✅ Page loaded");
 
   // 🔥 Example click (CHANGE selector)
-  // await page.waitForSelector('#button');
-  // await page.click('#button');
+  await page.waitForSelector('.btn');
+  await page.click('.btn');
 
   console.log("✅ Script finished");
 
