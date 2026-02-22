@@ -26,6 +26,30 @@ const puppeteer = require('puppeteer-core');
   await page.waitForSelector('.btn');
   await page.click('.btn');
 
+  // Log if button was clicked
+  console.log("✅ Button clicked");
+
+  // Log current URL
+  console.log("Current URL:", page.url());
+
+  // Fill out a form (CHANGE selectors and values)
+//   await page.waitForSelector('#name');
+//   await page.type('#name', 'John Doe');
+
+//   await page.waitForSelector('#email');
+//   await page.type('#email', 'john.doe@example.com');
+
+//   // Submit the form (CHANGE selector)
+//     await page.click('#submit');
+
+//   // Check if welcome message appears (CHANGE selector)
+//   try {
+//     await page.waitForSelector('.welcome-message', { timeout: 5000 });
+//     console.log("✅ Welcome message found");
+//   } catch (e) {
+//     console.log("❌ Welcome message not found");
+//   }
+
   console.log("✅ Script finished");
 
   await browser.close();
