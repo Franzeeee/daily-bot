@@ -42,6 +42,37 @@ const puppeteer = require('puppeteer-core');
   try {
     await page.waitForSelector('.exp_bar', { timeout: 5000 });
     console.log("✅ exp bar found");
+
+    await page.goto('https://tiwar.net/trade/exchange', {
+        waitUntil: 'networkidle2'
+    });
+
+    try {
+        await page.waitForSelector('span.small.grey', { timeout: 10000 });
+
+        const text = await page.$eval(
+            'span.small.grey',
+            el => el.textContent.trim()
+        );
+
+        console.log("✅ Element found");
+        console.log("📦 Text:", text);
+
+        const firstLink = await page.$('.menuList a');
+
+        if (firstLink) {
+        await firstLink.click();
+        console.log("✅ First menu link clicked");
+        } else {
+        console.log("❌ No menu link found");
+        }
+
+        console.log("✅ Gold collected");
+
+    } catch (error) {
+    console.log("❌ Element not found within 10 seconds");
+    }
+    
   } catch (e) {
     console.log("❌ exp bar not found");
   }
