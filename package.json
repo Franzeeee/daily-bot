@@ -7,6 +7,6 @@
     "start": "node index.js"
   },
   "dependencies": {
-    "puppeteer": "^21.0.0"
+    "puppeteer-core": "^24.0.0"
   }
 }

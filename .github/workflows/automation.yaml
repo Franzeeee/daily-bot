@@ -2,24 +2,30 @@ name: Daily Bot
 
 on:
   schedule:
-    - cron: '0 0 * * *'   # Runs daily at 12AM UTC
-  workflow_dispatch:      # Allows manual run
+    - cron: '0 0 * * *'  # Runs daily at 12:00 AM UTC
+  workflow_dispatch:      # Manual trigger
 
 jobs:
   run-bot:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repo
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: 18
+          cache: 'npm'
+
+      - name: Install Chrome
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y google-chrome-stable
 
       - name: Install dependencies
         run: npm install
 
-      - name: Run bot
-        run: node index.js
+      - name: Run automation script
+        run: npm start

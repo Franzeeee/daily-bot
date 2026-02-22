@@ -1,24 +1,18 @@
-const puppeteer = require('puppeteer');
+const puppeteer = require('puppeteer-core');
 
 (async () => {
   console.log("Starting bot...");
 
   const browser = await puppeteer.launch({
-    headless: "new",
+    executablePath: '/usr/bin/google-chrome',
+    headless: true,
     args: ['--no-sandbox', '--disable-setuid-sandbox']
   });
 
   const page = await browser.newPage();
+  await page.goto('https://tiwar.net', { waitUntil: 'networkidle2' });
 
-  await page.goto('tiwar.net', {
-    waitUntil: 'networkidle2'
-  });
-
-  // Change this selector
-  await page.waitForSelector('.btn');
-  await page.click('.btn');
-
-  console.log("Clicked successfully!");
+  console.log("Page loaded!");
 
   await browser.close();
 })();
