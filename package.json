@@ -1,0 +1,12 @@
+{
+  "name": "daily-bot",
+  "version": "1.0.0",
+  "description": "Daily automation bot",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "puppeteer": "^21.0.0"
+  }
+}
