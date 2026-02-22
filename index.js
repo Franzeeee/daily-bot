@@ -58,16 +58,33 @@ const puppeteer = require('puppeteer-core');
         console.log("✅ Element found");
         console.log("📦 Text:", text);
 
-        const firstLink = await page.$('.menuList a');
+        // Check if "No more gold" message exists
+        const noGoldMessage = await page.$(
+        'div.block_zero.grey.center'
+        );
 
-        if (firstLink) {
-        await firstLink.click();
-        console.log("✅ First menu link clicked");
+        if (noGoldMessage) {
+        const text = await page.$eval(
+            'div.block_zero.grey.center',
+            el => el.textContent.trim()
+        );
+
+        if (text.includes("No more gold for exchange")) {
+            console.log("❌ Gold unavailable — skipping click");
         } else {
-        console.log("❌ No menu link found");
+            console.log("✅ Message exists but different — clicking link");
+
+            const link = await page.$('.menu-list a');
+            if (link) await link.click();
         }
 
-        console.log("✅ Gold collected");
+        } else {
+        // Message not found → Safe to click
+        console.log("✅ No restriction detected — clicking link");
+
+        const link = await page.$('.menu-list a');
+        if (link) await link.click();
+        }
 
     } catch (error) {
     console.log("❌ Element not found within 10 seconds");
