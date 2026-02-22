@@ -82,8 +82,14 @@ const puppeteer = require('puppeteer-core');
         // Message not found → Safe to click
         console.log("✅ No restriction detected — clicking link");
 
-        const link = await page.$('.menu-list a');
-        if (link) await link.click();
+            const firstLink = await page.$('.menuList a');
+
+            if (firstLink) {
+            await firstLink.click();
+            console.log("✅ First menu link clicked");
+            } else {
+            console.log("❌ No menu link found");
+            }
         }
 
     } catch (error) {
