@@ -32,9 +32,11 @@ const puppeteer = require('puppeteer-core');
     await page.waitForSelector('input[name="pass"]');
     await page.type('input[name="pass"]', 'peter121881');
 
-  // Submit the form (CHANGE selector)
-    await page.waitForSelector('button[type="submit"]');
-    await page.click('button[type="submit"]');
+    // Wait for the submit input to appear
+    await page.waitForSelector('input[type="submit"]');
+
+    // Click the submit button
+    await page.click('input[type="submit"]');
 
   // Check if welcome message appears (CHANGE selector)
   try {
@@ -43,6 +45,10 @@ const puppeteer = require('puppeteer-core');
   } catch (e) {
     console.log("❌ exp bar not found");
   }
+
+    console.log("Current URL:", page.url());
+
+
 
   console.log("✅ Script finished");
 
