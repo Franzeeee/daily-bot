@@ -2,7 +2,14 @@ name: Daily Bot
 
 on:
   schedule:
-    - cron: '0 0 * * *'  # Runs daily at 12:00 AM UTC
+on:
+  schedule:
+    - cron: '0 0 * * *'   # 00:00 UTC
+    - cron: '0 4 * * *'   # 04:00 UTC
+    - cron: '0 8 * * *'   # 08:00 UTC
+    - cron: '0 12 * * *'  # 12:00 UTC
+    - cron: '0 16 * * *'  # 16:00 UTC
+    - cron: '0 20 * * *'  # 20:00 UTC
   workflow_dispatch:
 
 jobs:
