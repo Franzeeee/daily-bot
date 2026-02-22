@@ -16,39 +16,33 @@ const puppeteer = require('puppeteer-core');
   const page = await browser.newPage();
 
   // 🔥 CHANGE THIS TO YOUR TARGET WEBSITE
-  await page.goto('https://tiwar.net', {
+  await page.goto('https://tiwar.net/?sign_in=1', {
     waitUntil: 'networkidle2'
   });
 
   console.log("✅ Page loaded");
 
-  // 🔥 Example click (CHANGE selector)
-  await page.waitForSelector('.btn');
-  await page.click('.btn');
-
-  // Log if button was clicked
-  console.log("✅ Button clicked");
-
   // Log current URL
   console.log("Current URL:", page.url());
 
-  // Fill out a form (CHANGE selectors and values)
-//   await page.waitForSelector('#name');
-//   await page.type('#name', 'John Doe');
+  // Fill out a for input with login name
+    await page.waitForSelector('#login');
+    await page.type('#login', 'berliners son');
 
-//   await page.waitForSelector('#email');
-//   await page.type('#email', 'john.doe@example.com');
+    await page.waitForSelector('input[name="pass"]');
+    await page.type('input[name="pass"]', 'peter121881');
 
-//   // Submit the form (CHANGE selector)
-//     await page.click('#submit');
+  // Submit the form (CHANGE selector)
+    await page.waitForSelector('button[type="submit"]');
+    await page.click('button[type="submit"]');
 
-//   // Check if welcome message appears (CHANGE selector)
-//   try {
-//     await page.waitForSelector('.welcome-message', { timeout: 5000 });
-//     console.log("✅ Welcome message found");
-//   } catch (e) {
-//     console.log("❌ Welcome message not found");
-//   }
+  // Check if welcome message appears (CHANGE selector)
+  try {
+    await page.waitForSelector('.exp_bar', { timeout: 5000 });
+    console.log("✅ exp bar found");
+  } catch (e) {
+    console.log("❌ exp bar not found");
+  }
 
   console.log("✅ Script finished");
 
