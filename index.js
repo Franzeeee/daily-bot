@@ -196,6 +196,62 @@ async function rewards(page) {
   }
 }
 
+// ---------- chests: Sage's hut daily chests + clan quest chests (dust) ----------
+// Only clicks chest / open / take / collect / claim links. Anything mentioning gold, buy,
+// market, tree etc. is skipped, and no query strings (tokens) are ever logged.
+const CHEST_GOOD = 'chest|^\\s*(open|take|collect|claim|receive)\\b';
+const CHEST_BAD = 'gold|buy|activate|purchase|bonus|shop|refill|restore|speed|donat|exchange|market|toy|fair|nytree|statschest|rating|go there|to the arena';
+
+async function collectChests(page, path) {
+  let clicked = 0;
+  for (let i = 0; i < 4; i++) {
+    await page.goto(BASE + path, { waitUntil: 'networkidle2' });
+    const found = await page.evaluate((good, bad) => {
+      const G = new RegExp(good, 'i');
+      const B = new RegExp(bad, 'i');
+      document.querySelectorAll('[data-pick]').forEach((e) => e.removeAttribute('data-pick'));
+      for (const el of document.querySelectorAll('a, button, input[type=submit]')) {
+        const href = el.getAttribute('href') || '';
+        const imgs = [...el.querySelectorAll('img')].map((m) => (m.alt || '') + ' ' + (m.getAttribute('src') || '')).join(' ');
+        const label = ((el.innerText || el.value || '') + ' ' + imgs).trim();
+        if (B.test(label + ' ' + href)) continue;
+        if (G.test(href) || G.test(label)) {
+          el.setAttribute('data-pick', '1');
+          return label.slice(0, 60) + ' -> ' + href.split('?')[0];
+        }
+      }
+      return null;
+    }, CHEST_GOOD, CHEST_BAD);
+    if (!found) break;
+    log('📦 ' + path + ': clicking ' + found);
+    await Promise.all([
+      page.waitForNavigation({ waitUntil: 'networkidle2', timeout: 15000 }).catch(() => {}),
+      page.click('[data-pick="1"]').catch(() => {}),
+    ]);
+    clicked++;
+    await pause(1200, 2500);
+  }
+  await page.goto(BASE + path, { waitUntil: 'networkidle2' });
+  const text = await page.evaluate(() => document.body.innerText.replace(/\s+/g, ' ').slice(0, 260));
+  const links = await page.evaluate(() => [...document.querySelectorAll('a')].map((a) => (a.innerText || '').trim().slice(0, 18) + '>' + (a.getAttribute('href') || '').split('?')[0]).slice(0, 14).join(' ; '));
+  log('📦 ' + path + ': chests clicked ' + clicked + ' | ' + text);
+  log('🔗 ' + path + ': ' + links);
+}
+
+async function chests(page) {
+  try {
+    await page.goto(BASE + '/clan/', { waitUntil: 'networkidle2' });
+    const clanQuest = await page.evaluate(() => {
+      const hrefs = [...document.querySelectorAll('a')].map((x) => x.getAttribute('href') || '');
+      return hrefs.find((h) => /^\/clan\/\d+\/quest\/?$/.test(h)) || null;
+    });
+    await collectChests(page, '/quest/');
+    if (clanQuest) await collectChests(page, clanQuest);
+  } catch (e) {
+    log('⚠️ chests failed: ' + e.message);
+  }
+}
+
 (async () => {
   if (!USER || !PASS) {
     console.error('❌ Missing TIWAR_USER / TIWAR_PASS (add them as repository secrets)');
@@ -220,9 +276,9 @@ async function rewards(page) {
   }
 
   if (MODE === 'gold') await gold(page);
-   else if (MODE === 'arena') await arena(page);
+    else if (MODE === 'arena') { await arena(page); await chests(page); }
    else if (MODE === 'battles') await battles(page);
-   else if (MODE === 'rewards') await rewards(page);
+    else if (MODE === 'rewards') { await rewards(page); await chests(page); }
    else {
      console.error('❌ Unknown MODE: ' + MODE);
      process.exitCode = 1;
