@@ -153,7 +153,7 @@ while (fights < MAX_ARENA_FIGHTS) {
 // battles list, open each battle, press Apply if it is there. Nothing else.
 const BATTLES = [
   'Ancient Altars',
-  'King of the Immortals',
+
   ];
 
 async function battles(page) {
@@ -361,6 +361,7 @@ async function arenaLoop(page) {
     try {
       await arena(page);
       await chests(page);
+      { const h = new Date().getUTCHours(); if (h === 13 || h === 20) await battles(page); } // altars quest battle (14:00 and 21:00 UTC)
     } catch (e) {
       log('⚠️ cycle failed: ' + e.message);
     }
