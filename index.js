@@ -276,7 +276,7 @@ async function chests(page) {
   }
 
   if (MODE === 'gold') await gold(page);
-    else if (MODE === 'arena') { await arena(page); await chests(page); }
+    else if (MODE === 'arena') { await sleep(rand(0, 360000)); await arena(page); await chests(page); }
    else if (MODE === 'battles') await battles(page);
     else if (MODE === 'rewards') { await rewards(page); await chests(page); }
    else {
