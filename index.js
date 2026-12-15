@@ -67,6 +67,9 @@ async function login(page) {
     return true;
   } catch (e) {
     log('❌ exp bar not found - login failed?');
+    log('URL: ' + page.url());
+    const msg = await page.evaluate(() => document.body.innerText.replace(/\s+/g, ' ').slice(0, 200));
+    log('Page says: ' + msg);
     return false;
   }
 }
