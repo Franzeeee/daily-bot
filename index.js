@@ -334,6 +334,7 @@ async function caveSearch(page) {
 }
 
 async function quests(page) {
+  await extraQuests(page);
   try {
     await leagueFights(page);
   } catch (e) {
@@ -373,6 +374,52 @@ async function arenaLoop(page) {
     }
   }
   log('🏁 Loop finished after ' + n + ' cycles');
+}
+
+// ---------- extra quests: coliseum + campaign (free attempts, energy-guarded) ----------
+// Only tried while the matching quest is unfinished. If a try costs arena energy, it is switched off.
+const extras = { coliseum: true, campaign: true };
+
+async function tryExtra(page, key, url, btn, questRe) {
+  if (!extras[key]) return;
+  await page.goto(BASE + '/quest/', { waitUntil: 'networkidle2' });
+  const prog = await page.evaluate((src) => {
+    const m = document.body.innerText.match(new RegExp(src, 'i'));
+    return m ? [Number(m[1]), Number(m[2])] : null;
+  }, questRe);
+  if (!prog || prog[0] >= prog[1]) return;
+  for (let i = 0; i < prog[1] - prog[0]; i++) {
+    await page.goto(BASE + url, { waitUntil: 'networkidle2' });
+    const mp0 = await readMp(page);
+    const ok = await clickSafe(page, btn);
+    if (!ok) {
+      log('➖ ' + key + ': button not found');
+      break;
+    }
+    await sleep(rand(15000, 25000));
+    await page.goto(BASE + url, { waitUntil: 'networkidle2' });
+    const mp1 = await readMp(page);
+    const txt = await page.evaluate(() => document.body.innerText.replace(/\s+/g, ' ').slice(0, 220));
+    log('🎯 ' + key + ' try ' + (i + 1) + ' | counter ' + mp0 + ' -> ' + mp1 + ' | ' + txt);
+    if (mp0 && mp1 && mp0 - mp1 > 20) {
+      extras[key] = false;
+      log('⚠️ ' + key + ' costs energy, switched off');
+      break;
+    }
+  }
+}
+
+async function extraQuests(page) {
+  try {
+    await tryExtra(page, 'coliseum', '/coliseum/', '^\\s*to queue\\s*$', 'Take part in 3 coliseum battles\\s*Progress:\\s*(\\d+)\\s*of\\s*(\\d+)');
+  } catch (e) {
+    log('⚠️ coliseum failed: ' + e.message);
+  }
+  try {
+    await tryExtra(page, 'campaign', '/campaign/', '^\\s*go camp', 'Fight 3 times in the campaign\\s*Progress:\\s*(\\d+)\\s*of\\s*(\\d+)');
+  } catch (e) {
+    log('⚠️ campaign failed: ' + e.message);
+  }
 }
 
 (async () => {
