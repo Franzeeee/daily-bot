@@ -5,7 +5,7 @@ const MODE = (process.env.MODE || 'gold').toLowerCase();
 const USER = process.env.TIWAR_USER;
 const PASS = process.env.TIWAR_PASS;
 const BASE = 'https://tiwar.net';
-const MAX_ARENA_FIGHTS = Number(process.env.MAX_ARENA_FIGHTS || 40);
+const MAX_ARENA_FIGHTS = Number(process.env.MAX_ARENA_FIGHTS || 45);
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const rand = (a, b) => Math.floor(a + Math.random() * (b - a));
@@ -15,7 +15,7 @@ const log = (...args) => console.log(...args);
 // Click the first link/button whose text matches `source`, but NEVER anything
 // that could spend gold or items (buy, activate, bonus, gold, shop, refill...)
 // or touch the Christmas market / tree boxes (open, market, toy, fair, nytree).
-async function clickSafe(page, source) {
+async function clickSafe(page, source, fast = false) {
   const handle = await page.evaluateHandle((src) => {
     const re = new RegExp(src, 'i');
     const bad = /gold|buy|activate|purchase|bonus|shop|refill|restore|speed|donat|exchange|open|market|toy|fair|nytree/i;
@@ -29,7 +29,7 @@ async function clickSafe(page, source) {
   }, source);
   const el = handle.asElement();
   if (!el) return false;
-  await pause();
+  await (fast ? pause(500, 1200) : pause());
   await Promise.all([
     page.waitForNavigation({ waitUntil: 'networkidle2', timeout: 20000 }).catch(() => {}),
     el.click(),
@@ -108,6 +108,7 @@ async function gold(page) {
 // ---------- MODE: arena ----------
 // Fight until the energy counter can't pay for another fight, so regenerated
 // energy is spent every run and never sits at the cap. Every 150 fights = +1 snowball.
+// Energy regenerates ~0.7/s and a fight costs ~50, so ~2000 energy = ~40 fights.
 async function arena(page) {
   await page.goto(BASE + '/arena/', { waitUntil: 'networkidle2' });
   const startMp = await readMp(page);
@@ -122,13 +123,13 @@ while (fights < MAX_ARENA_FIGHTS) {
     log('🔋 Not enough energy for another fight (' + before + ' < ' + cost + ')');
     break;
   }
-  const clicked = await clickSafe(page, '^\\s*attack\\s*$');
+  const clicked = await clickSafe(page, '^\\s*attack\\s*$', true);
   if (!clicked) {
     log('⏹ No Attack button - out of energy or on cooldown');
     break;
   }
   fights++;
-  await pause(2000, 4000);
+  await pause(800, 1800);
   const after = await readMp(page);
   const text = await page.evaluate(() => document.body.innerText.replace(/\s+/g, ' ').slice(0, 160));
   log('⚔️ Fight ' + fights + ': counter ' + before + ' -> ' + after + ' | ' + text);
