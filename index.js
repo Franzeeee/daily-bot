@@ -152,10 +152,7 @@ while (fights < MAX_ARENA_FIGHTS) {
 // Sign up ("Apply") for the scheduled battles like a player would: open the
 // battles list, open each battle, press Apply if it is there. Nothing else.
 const BATTLES = [
-  'Valley of the Immortals',
-  'Clan tournament',
   'Ancient Altars',
-  'Clan coliseum',
   'King of the Immortals',
   ];
 
@@ -204,7 +201,7 @@ const CHEST_BAD = 'gold|buy|activate|purchase|bonus|shop|refill|restore|speed|do
 
 async function collectChests(page, path) {
   let clicked = 0;
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 10; i++) {
     await page.goto(BASE + path, { waitUntil: 'networkidle2' });
     const found = await page.evaluate((good, bad) => {
       const G = new RegExp(good, 'i');
@@ -245,10 +242,98 @@ async function chests(page) {
       const hrefs = [...document.querySelectorAll('a')].map((x) => x.getAttribute('href') || '');
       return hrefs.find((h) => /^\/clan\/\d+\/quest\/?$/.test(h)) || null;
     });
+    await quests(page);
     await collectChests(page, '/quest/');
     if (clanQuest) await collectChests(page, clanQuest);
   } catch (e) {
     log('⚠️ chests failed: ' + e.message);
+  }
+}
+
+// ---------- quests: free daily quest work (no gold, no restore buttons) ----------
+async function leagueFights(page) {
+  await page.goto(BASE + '/league/', { waitUntil: 'networkidle2' });
+  const left = await page.evaluate(() => {
+    const m = document.body.innerText.match(/Fights left:\s*(\d+)/i);
+    return m ? Number(m[1]) : 0;
+  });
+  if (!left) {
+    log('🥊 League: no fights left');
+    return;
+  }
+  const mp0 = await readMp(page);
+  for (let i = 0; i < Math.min(left, 12); i++) {
+    await page.goto(BASE + '/league/', { waitUntil: 'networkidle2' });
+    // pick the Attack link whose opponent has the lowest Strength; never touch restore/buy links
+    const picked = await page.evaluate(() => {
+      document.querySelectorAll('[data-pick]').forEach((e) => e.removeAttribute('data-pick'));
+      let best = null;
+      for (const a of document.querySelectorAll('a')) {
+        const t = (a.innerText || '').trim();
+        const h = a.getAttribute('href') || '';
+        if (!/^attack\b/i.test(t) || /gold|buy|restore|refill/i.test(t + ' ' + h)) continue;
+        let el = a;
+        let str = null;
+        for (let k = 0; k < 6 && el && str === null; k++) {
+          el = el.parentElement;
+          const m = el && el.innerText.match(/Strength:\s*(\d+)/);
+          if (m) str = Number(m[1]);
+        }
+        if (str !== null && (!best || str < best.str)) best = { a, str };
+      }
+      if (!best) return null;
+      best.a.setAttribute('data-pick', '1');
+      return best.str;
+    });
+    if (picked === null) {
+      log('🥊 League: no attackable opponent');
+      break;
+    }
+    await Promise.all([
+      page.waitForNavigation({ waitUntil: 'networkidle2', timeout: 15000 }).catch(() => {}),
+      page.click('[data-pick="1"]').catch(() => {}),
+    ]);
+    const mp = await readMp(page);
+    const txt = await page.evaluate(() => document.body.innerText.replace(/\s+/g, ' ').slice(0, 160));
+    log('🥊 League fight ' + (i + 1) + ' vs strength ' + picked + ' | counter ' + mp + ' | ' + txt);
+    await pause(1500, 3000);
+    // league fights must not eat arena energy: stop if the counter dropped a lot
+    if (mp0 && mp && mp0 - mp > 20) {
+      log('⚠️ League fights cost energy (' + (mp0 - mp) + '), stopping them');
+      break;
+    }
+  }
+}
+
+async function caveSearch(page) {
+  await page.goto(BASE + '/quest/', { waitUntil: 'networkidle2' });
+  const todo = await page.evaluate(() => {
+    const m = document.body.innerText.match(/Search for resources[\s\S]{0,160}?Progress:\s*(\d+)\s*of\s*(\d+)/i);
+    return m ? Number(m[1]) < Number(m[2]) : false;
+  });
+  if (!todo) return;
+  await page.goto(BASE + '/cave/', { waitUntil: 'networkidle2' });
+  const ok = await clickSafe(page, '^\\s*new search\\s*$');
+  const text = await page.evaluate(() => document.body.innerText.replace(/\s+/g, ' ').slice(0, 260));
+  const links = await page.evaluate(() => [...document.querySelectorAll('a, button, input[type=submit]')].map((a) => ((a.innerText || a.value || '').trim().slice(0, 20)) + '>' + (a.getAttribute('href') || '').split('?')[0]).slice(0, 14).join(' ; '));
+  log('⛏️ Cave: new search clicked=' + ok + ' | ' + text);
+  log('🔗 cave: ' + links);
+  if (ok) {
+    const go = await clickSafe(page, '^\\s*(search|start|begin|dig|extract|go)\\b');
+    if (go) log('⛏️ Cave: search started');
+  }
+}
+
+async function quests(page) {
+  try {
+    await leagueFights(page);
+  } catch (e) {
+    log('⚠️ league failed: ' + e.message);
+  }
+  try {
+    await caveSearch(page);
+  } catch (e) {
+    log('⚠️ cave failed: ' + e.message);
   }
 }
 
