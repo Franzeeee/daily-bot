@@ -213,7 +213,8 @@ async function collectChests(page, path) {
         const label = ((el.innerText || el.value || '') + ' ' + imgs).trim();
         if (B.test(label + ' ' + href)) continue;
         // clan quests: only take arena quests (we fight there anyway); skip league / career ones
-        if (/^\s*take quest/i.test(label)) {
+        if (/^\s*take quest/i.test(label)) continue; // never take clan quests
+        if (false) {
           let blk = el;
           for (let k = 0; k < 6 && blk.parentElement; k++) {
             if (blk.parentElement.innerText.length > 260) break;
