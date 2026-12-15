@@ -212,6 +212,15 @@ async function collectChests(page, path) {
         const imgs = [...el.querySelectorAll('img')].map((m) => (m.alt || '') + ' ' + (m.getAttribute('src') || '')).join(' ');
         const label = ((el.innerText || el.value || '') + ' ' + imgs).trim();
         if (B.test(label + ' ' + href)) continue;
+        // clan quests: only take arena quests (we fight there anyway); skip league / career ones
+        if (/^\s*take quest/i.test(label)) {
+          let blk = el;
+          for (let k = 0; k < 6 && blk.parentElement; k++) {
+            if (blk.parentElement.innerText.length > 260) break;
+            blk = blk.parentElement;
+          }
+          if (!/arena/i.test(blk.innerText) || /league|tournament|career/i.test(blk.innerText)) continue;
+        }
         if (G.test(href) || G.test(label)) {
           el.setAttribute('data-pick', '1');
           return label.slice(0, 60) + ' -> ' + href.split('?')[0];
