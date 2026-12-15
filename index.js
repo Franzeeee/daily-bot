@@ -337,6 +337,35 @@ async function quests(page) {
   }
 }
 
+// ---------- arena loop: one long run that fights every 34-46 min on its own ----------
+// GitHub's cron is often late or skipped, so the job keeps itself alive and starts its own successor.
+async function arenaLoop(page) {
+  const LOOP_MS = Number(process.env.LOOP_MINUTES || 320) * 60000;
+  const end = Date.now() + LOOP_MS;
+  let n = 0;
+  for (;;) {
+    const start = Date.now();
+    n++;
+    log('🔁 Arena cycle ' + n);
+    try {
+      await arena(page);
+      await chests(page);
+    } catch (e) {
+      log('⚠️ cycle failed: ' + e.message);
+    }
+    const next = start + rand(34, 46) * 60000; // random 34-46 min between cycle starts
+    if (next >= end) break;
+    log('⏳ Next cycle in ' + Math.round((next - Date.now()) / 60000) + ' min');
+    await sleep(Math.max(0, next - Date.now()));
+    await page.goto(BASE + '/', { waitUntil: 'networkidle2' }).catch(() => {});
+    if (!(await page.$('.exp_bar'))) {
+      log('🔑 Session lost, logging in again');
+      if (!(await login(page))) throw new Error('re-login failed');
+    }
+  }
+  log('🏁 Loop finished after ' + n + ' cycles');
+}
+
 (async () => {
   if (!USER || !PASS) {
     console.error('❌ Missing TIWAR_USER / TIWAR_PASS (add them as repository secrets)');
@@ -361,7 +390,7 @@ async function quests(page) {
   }
 
   if (MODE === 'gold') await gold(page);
-    else if (MODE === 'arena') { await sleep(rand(0, 360000)); await arena(page); await chests(page); }
+    else if (MODE === 'arena') await arenaLoop(page);
    else if (MODE === 'battles') await battles(page);
     else if (MODE === 'rewards') { await rewards(page); await chests(page); }
    else {
