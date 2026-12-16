@@ -415,6 +415,11 @@ async function tryExtra(page, key, url, btn, questRe) {
         const f = await clickSafe(page, '^\\s*fight!?\\s*$');
         log('🗡️ campaign fight ' + (r + 1) + ': ' + f);
         if (!f) break;
+        for (let h = 0; h < 16; h++) {
+          await sleep(rand(1200, 2200));
+          const a = await clickSafe(page, '^\\s*attack monster\\s*$');
+          if (!a) break;
+        }
         await sleep(rand(3000, 5000));
         await page.goto(BASE + url, { waitUntil: 'networkidle2' }).catch(() => {});
         await clickSafe(page, btn);
