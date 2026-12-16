@@ -393,7 +393,7 @@ async function tryExtra(page, key, url, btn, questRe) {
   for (let i = 0; i < prog[1] - prog[0]; i++) {
     await page.goto(BASE + url, { waitUntil: 'networkidle2' });
     const mp0 = await readMp(page);
-    const ok = await clickSafe(page, btn);
+    const ok = (await clickSafe(page, btn)) || (key === 'campaign' && (await clickSafe(page, '^\\s*fight!?\\s*$')));
     if (!ok) {
       log('➖ ' + key + ': button not found');
       break;
