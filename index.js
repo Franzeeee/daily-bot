@@ -408,6 +408,17 @@ async function tryExtra(page, key, url, btn, questRe) {
         if (!hit && ((hits > 0 && miss >= 4) || Date.now() > t0 + 120000 && hits === 0)) break;
       }
       log('🗡️ coliseum attacks: ' + hits);
+    } else if (key === 'campaign') {
+      // campaign: press Fight! on each enemy (the Buy more button is never touched)
+      for (let r = 0; r < 3; r++) {
+        await sleep(rand(1500, 3000));
+        const f = await clickSafe(page, '^\\s*fight!?\\s*$');
+        log('🗡️ campaign fight ' + (r + 1) + ': ' + f);
+        if (!f) break;
+        await sleep(rand(3000, 5000));
+        await page.goto(BASE + url, { waitUntil: 'networkidle2' }).catch(() => {});
+        await clickSafe(page, btn);
+      }
     } else await sleep(rand(15000, 25000));
     await page.goto(BASE + url, { waitUntil: 'networkidle2' });
     const mp1 = await readMp(page);
