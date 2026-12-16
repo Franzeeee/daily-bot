@@ -404,7 +404,7 @@ async function tryExtra(page, key, url, btn, questRe) {
       while (Date.now() < until) {
         await sleep(rand(2500, 4500));
         const hit = await clickSafe(page, '^\\s*attack\\s*$');
-        if (hit) { hits++; miss = 0; } else { miss++; }
+        if (hit) { hits++; miss = 0; } else { miss++; await page.goto(BASE + url, { waitUntil: 'networkidle2' }).catch(() => {}); }
         if (!hit && ((hits > 0 && miss >= 4) || Date.now() > t0 + 120000 && hits === 0)) break;
       }
       log('🗡️ coliseum attacks: ' + hits);
