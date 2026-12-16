@@ -398,7 +398,17 @@ async function tryExtra(page, key, url, btn, questRe) {
       log('➖ ' + key + ': button not found');
       break;
     }
-    await sleep(rand(15000, 25000));
+    if (key === 'coliseum') {
+      // live coliseum fight: only press Attack (never dodge / tincture / stone / herb / escape)
+      const t0 = Date.now(); const until = t0 + 6 * 60000; let hits = 0, miss = 0;
+      while (Date.now() < until) {
+        await sleep(rand(2500, 4500));
+        const hit = await clickSafe(page, '^\\s*attack\\s*$');
+        if (hit) { hits++; miss = 0; } else { miss++; }
+        if (!hit && ((hits > 0 && miss >= 4) || Date.now() > t0 + 120000 && hits === 0)) break;
+      }
+      log('🗡️ coliseum attacks: ' + hits);
+    } else await sleep(rand(15000, 25000));
     await page.goto(BASE + url, { waitUntil: 'networkidle2' });
     const mp1 = await readMp(page);
     const txt = await page.evaluate(() => document.body.innerText.replace(/\s+/g, ' ').slice(0, 220));
