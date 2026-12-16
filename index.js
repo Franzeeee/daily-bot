@@ -361,7 +361,7 @@ async function arenaLoop(page) {
     try {
       await arena(page);
       await chests(page);
-      { const h = new Date().getUTCHours(); if (h === 13 || h === 20) await battles(page); } // altars quest battle (14:00 and 21:00 UTC)
+      await battles(page); // altars sign-up is open for hours before the battle (14:00 and 21:00 UTC); no-op once applied
     } catch (e) {
       log('⚠️ cycle failed: ' + e.message);
     }
